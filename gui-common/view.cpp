@@ -53,6 +53,7 @@ int pastex, pastey;             // where user wants to paste clipboard pattern
 bool drawingcells = false;      // currently drawing cells?
 bool draw_pending = false;      // delay drawing?
 int pendingx, pendingy;         // start of delayed drawing
+bool end_pending = false;       // touch ended before delayed drawing started?
 
 // -----------------------------------------------------------------------------
 
@@ -672,6 +673,15 @@ void TouchMoved(int x, int y)
 
 void TouchEnded()
 {
+    if (draw_pending) {
+        // the touch ended (eg. a quick tap) while StartDrawingCells was waiting for
+        // step() to finish, so let NextGeneration call TouchEnded after it calls
+        // TouchBegan; otherwise drawingcells would stay true and the pattern would
+        // stay paused until the next touch
+        end_pending = true;
+        return;
+    }
+
     if (drawingcells && allowundo) {
         // MarkLayerDirty has set dirty flag, so we need to
         // pass in the flag state saved before drawing started

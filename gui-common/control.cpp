@@ -555,6 +555,11 @@ void NextGeneration(bool useinc)
     if (draw_pending) {
         draw_pending = false;
         TouchBegan(pendingx, pendingy);
+        if (end_pending) {
+            // touch ended before step() finished (see TouchEnded)
+            end_pending = false;
+            TouchEnded();
+        }
     }
 }
 

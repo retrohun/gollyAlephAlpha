@@ -355,15 +355,43 @@ static int startx, starty;
 
 - (void)doDelayedSelection:(NSInteger)buttonindex
 {
-    if (generating && buttonindex >= 1 && buttonindex <= 13 &&
+    [self doDelayedSelection:buttonindex timerPaused:NO];
+}
+
+// -----------------------------------------------------------------------------
+
+- (void)doDelayedSelection:(NSInteger)buttonindex timerPaused:(BOOL)timerpaused
+{
+    if (buttonindex == 2 || buttonindex == 5 || buttonindex == 6) {
+        // Copy, Shrink and Fit don't need to stop generating but they read the pattern
+        // so they must not be done while inside step()
+        if (event_checker > 0) {
+            if (!timerpaused && generating) {
+                // stop genTimer so another step() won't start before we can do the action
+                // (don't call PauseGenerating because that calls StopGenerating)
+                PauseGenTimer();
+                timerpaused = YES;
+            }
+            // try again after a short delay that gives time for NextGeneration() to terminate
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.01 * NSEC_PER_SEC)),
+                            dispatch_get_main_queue(), ^{
+                [self doDelayedSelection:buttonindex timerPaused:timerpaused];
+            });
+            return;
+        }
+    }
+    if (buttonindex >= 1 && buttonindex <= 13 &&
         buttonindex != 2 && buttonindex != 5 && buttonindex != 6) {
         // temporarily stop generating for all actions except Remove, Copy, Shrink, Fit
-        PauseGenerating();
+        if (generating) PauseGenerating();
+        // note that we must check event_checker even if generating is false because
+        // the retry below can be called after PauseGenerating but before step() has
+        // finished, and the action must not change the pattern while inside step()
         if (event_checker > 0) {
             // try again after a short delay that gives time for NextGeneration() to terminate
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.01 * NSEC_PER_SEC)),
                             dispatch_get_main_queue(), ^{
-                [self doDelayedSelection:buttonindex];
+                [self doDelayedSelection:buttonindex timerPaused:NO];
             });
             return;
         }
@@ -385,6 +413,7 @@ static int startx, starty;
         case 13: currlayer->currsel.AdvanceOutside(); break;    // WARNING: above test assumes 13 is last index
         default: break;
     }
+    if (timerpaused) RestartGenTimer();
     ResumeGenerating();
 }
 

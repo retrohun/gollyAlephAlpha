@@ -468,7 +468,15 @@ static void InitPaths()
         resetButton.enabled = canreset;
         undoButton.enabled = allowundo && (canreset || currlayer->undoredo->CanUndo());
         redoButton.enabled = NO;
-    
+
+    } else if (event_checker > 0) {
+        // we're inside step() (called via the event poller) and RememberGenFinish
+        // hasn't been called yet, so calling StartGenerating now would upset
+        // the RememberGenStart/RememberGenFinish pairing; try again after a short
+        // delay that gives time for NextGeneration() to terminate
+        [self performSelector:@selector(doStartStop:) withObject:sender afterDelay:0.01];
+        return;
+
     } else if (StartGenerating()) {
         // generating is now true
         [self toggleStartStopButton];            
@@ -907,6 +915,19 @@ void PauseGenerating()
 
 void ResumeGenerating()
 {
+    if (wasgenerating && event_checker > 0) {
+        // we're inside step() (called via the event poller) and PauseGenerating
+        // has deferred the RememberGenFinish call to the end of NextGeneration,
+        // so calling StartGenerating now would upset the RememberGenStart/
+        // RememberGenFinish pairing; try again after a short delay
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.01 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            // if the user is now drawing cells then TouchEnded will call us
+            if (!drawingcells) ResumeGenerating();
+        });
+        return;
+    }
+
     if (wasgenerating) {
         // generating should be false but play safe
         if (!generating) {

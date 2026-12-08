@@ -27,6 +27,7 @@ extern int pastex, pastey;      // where user wants to paste clipboard pattern
 extern bool drawingcells;       // currently drawing cells?
 extern bool draw_pending;       // delay drawing?
 extern int pendingx, pendingy;  // start of delayed drawing
+extern bool end_pending;        // touch ended before delayed drawing started?
 
 void UpdateEverything();
 void UpdatePatternAndStatus();
