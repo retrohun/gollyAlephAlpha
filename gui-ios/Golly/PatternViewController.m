@@ -263,7 +263,7 @@ static void InitPaths()
         [startStopButton setTitleColor:[UIColor redColor]
                               forState:UIControlStateNormal];
     } else {
-        [startStopButton setTitle:@"START"
+        [startStopButton setTitle:@" START"
                          forState:UIControlStateNormal];
         [startStopButton setTitleColor:[UIColor colorWithRed:0.2 green:0.7 blue:0.0 alpha:1.0]
                               forState:UIControlStateNormal];

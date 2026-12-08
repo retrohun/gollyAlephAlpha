@@ -114,10 +114,10 @@ void UpdateStatusLines()
             status2 += Stringify(popcount);
         }
     }
-    status2 += widescreen ? large_scale_prefix : small_scale_prefix;
-    status2 += scalestr;
     status2 += widescreen ? large_step_prefix : small_step_prefix;
     status2 += stepstr;
+    status2 += widescreen ? large_scale_prefix : small_scale_prefix;
+    status2 += scalestr;
     status2 += widescreen ? large_xy_prefix : small_xy_prefix;
     status2 += showxystate ? "S=" : "=";
     #ifdef WEB_GUI
