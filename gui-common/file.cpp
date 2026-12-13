@@ -1135,20 +1135,6 @@ void ProcessDownload(const std::string& filepath)
 
 void LoadLexiconPattern(const std::string& lexpattern)
 {
-    // copy lexpattern data to tempstart file
-    FILE* f = fopen(currlayer->tempstart.c_str(), "w");
-    if (f) {
-        if (fputs(lexpattern.c_str(), f) == EOF) {
-            fclose(f);
-            Warning("Could not write lexicon pattern to tempstart file!");
-            return;
-        }
-    } else {
-        Warning("Could not create tempstart file!");
-        return;
-    }
-    fclose(f);
-
     // avoid any pattern conversion (possibly causing ChangeAlgorithm to beep with a message)
     NewPattern();
 
@@ -1162,6 +1148,24 @@ void LoadLexiconPattern(const std::string& lexpattern)
     if (err) {
         ChangeAlgorithm(QLIFE_ALGO, "B3/S23");
     }
+
+    // copy lexpattern data to tempstart file
+    // (must be done AFTER NewPattern because it clears startfile and then calls
+    // ClearUndoRedo, which deletes temporary files that are not the startfile,
+    // and tempstart might be in an undo node if the previous lexicon pattern
+    // was generated)
+    FILE* f = fopen(currlayer->tempstart.c_str(), "w");
+    if (f) {
+        if (fputs(lexpattern.c_str(), f) == EOF) {
+            fclose(f);
+            Warning("Could not write lexicon pattern to tempstart file!");
+            return;
+        }
+    } else {
+        Warning("Could not create tempstart file!");
+        return;
+    }
+    fclose(f);
 
     // load lexicon pattern
     SwitchToPatternTab();
