@@ -8,6 +8,8 @@
 #include "layer.h"          // for currlayer, etc
 #include "file.h"           // for SavePattern, GetBaseName
 
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>   // for UTTypeFolder
+
 #import "GollyAppDelegate.h"    // for CurrentViewController()
 #import "SaveViewController.h"
 
@@ -32,6 +34,7 @@ static const char* initpath;            // path of file being edited
 static const char* filedata;            // text to be saved
 static std::string fullpath;            // path of file being saved
 static InfoViewController* callingVC;   // the view controller that called SaveTextFile
+static std::string savefolder;          // subfolder of savedir used by Save button (empty or ends with "/")
 
 // -----------------------------------------------------------------------------
 
@@ -112,7 +115,104 @@ static InfoViewController* callingVC;   // the view controller that called SaveT
 - (void)viewDidLoad
 {
     [super viewDidLoad];
-    // Do any additional setup after loading the view from its nib.
+
+    // create a button (between nameText and botLabel) that shows the current
+    // folder and lets the user choose a different subfolder of Documents/Saved/
+    CGRect namerect = nameText.frame;
+    CGFloat top = CGRectGetMaxY(namerect) + 4;
+    CGFloat ht = botLabel.frame.origin.y - top - 2;
+    folderButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    folderButton.frame = CGRectMake(namerect.origin.x, top, namerect.size.width, ht);
+    folderButton.autoresizingMask = nameText.autoresizingMask;
+    folderButton.titleLabel.font = [UIFont systemFontOfSize:15];
+    folderButton.titleLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    // make "Opening folder picker..." (shown while button is disabled) easy to read
+    [folderButton setTitleColor:[UIColor darkGrayColor] forState:UIControlStateDisabled];
+    [folderButton addTarget:self action:@selector(doChooseFolder:) forControlEvents:UIControlEventTouchUpInside];
+    [nameText.superview addSubview:folderButton];
+}
+
+// -----------------------------------------------------------------------------
+
+- (void)updateFolderButton
+{
+    std::string title = "Folder: Saved/" + savefolder + "  (tap to change)";
+    [folderButton setTitle:[NSString stringWithCString:title.c_str() encoding:NSUTF8StringEncoding]
+                  forState:UIControlStateNormal];
+}
+
+// -----------------------------------------------------------------------------
+
+static NSString* StandardPath(NSURL *url)
+{
+    // return path with symlinks resolved (eg. /var -> /private/var) and no trailing "/"
+    NSString *path = [[[url URLByStandardizingPath] URLByResolvingSymlinksInPath] path];
+    while (path.length > 1 && [path hasSuffix:@"/"]) path = [path substringToIndex:path.length-1];
+    return path;
+}
+
+// -----------------------------------------------------------------------------
+
+- (void)doChooseFolder:(id)sender
+{
+    // remove keyboard
+    [self.view endEditing:YES];
+
+    // the picker runs in a separate process so the first time it can take a second or two
+    // to appear; show that something is happening and ignore further taps until it appears
+    folderButton.enabled = NO;
+    [folderButton setTitle:@"Opening folder picker..." forState:UIControlStateDisabled];
+
+    // let user pick (or create) a folder; start in the current folder
+    UIDocumentPickerViewController *picker =
+        [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeFolder]];
+    picker.delegate = self;
+    picker.allowsMultipleSelection = NO;
+    std::string startdir = savedir + savefolder;
+    picker.directoryURL = [NSURL fileURLWithPath:[NSString stringWithCString:startdir.c_str()
+                                                                     encoding:NSUTF8StringEncoding]
+                                     isDirectory:YES];
+    [self presentViewController:picker animated:YES completion:^{
+        self->folderButton.enabled = YES;
+    }];
+}
+
+// -----------------------------------------------------------------------------
+
+// UIDocumentPickerDelegate methods:
+
+- (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls
+{
+    NSURL *url = urls.firstObject;
+    if (url == nil) return;
+
+    // check that the chosen folder is Documents/Saved/ or one of its subfolders
+    NSString *savepath = StandardPath([NSURL fileURLWithPath:[NSString stringWithCString:savedir.c_str()
+                                                                                  encoding:NSUTF8StringEncoding]
+                                                 isDirectory:YES]);
+    BOOL scoped = [url startAccessingSecurityScopedResource];
+    NSString *chosenpath = StandardPath(url);
+    if (scoped) [url stopAccessingSecurityScopedResource];
+
+    if ([chosenpath isEqualToString:savepath]) {
+        savefolder.clear();
+    } else if ([chosenpath hasPrefix:[savepath stringByAppendingString:@"/"]]) {
+        NSString *rel = [chosenpath substringFromIndex:savepath.length + 1];
+        savefolder = [rel cStringUsingEncoding:NSUTF8StringEncoding];
+        savefolder += "/";
+    } else {
+        // wait until the picker has gone before showing the warning
+        dispatch_async(dispatch_get_main_queue(), ^{
+            Warning("Please choose the Saved folder (in On My iPad > Golly) or one of its subfolders.");
+        });
+        return;
+    }
+    [self updateFolderButton];
+}
+
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)controller
+{
+    // keep current folder
 }
 
 // -----------------------------------------------------------------------------
@@ -160,7 +260,19 @@ static InfoViewController* callingVC;   // the view controller that called SaveT
                          scrollPosition:UITableViewScrollPositionNone];
         
         [self checkFileName];
+
+        // use Documents/Saved/ if the previously chosen subfolder no longer exists
+        if (!savefolder.empty()) {
+            BOOL isDir;
+            std::string dir = savedir + savefolder;
+            NSString *dirpath = [NSString stringWithCString:dir.c_str() encoding:NSUTF8StringEncoding];
+            if (!([[NSFileManager defaultManager] fileExistsAtPath:dirpath isDirectory:&isDir] && isDir)) {
+                savefolder.clear();
+            }
+        }
+        [self updateFolderButton];
     }
+    folderButton.hidden = inSaveTextFile;
     
     // show keyboard immediately
     [nameText becomeFirstResponder];
@@ -282,8 +394,9 @@ static InfoViewController* callingVC;   // the view controller that called SaveT
         }
     
     } else {
-        // user is saving current pattern in Documents/Saved/ via Pattern tab's Save button
-        fullpath = savedir + filename;
+        // user is saving current pattern in Documents/Saved/ (or a chosen subfolder)
+        // via Pattern tab's Save button
+        fullpath = savedir + savefolder + filename;
         if (FileExists(fullpath)) {
             // ask user if it's ok to replace an existing file
             [self ReplaceQuery];

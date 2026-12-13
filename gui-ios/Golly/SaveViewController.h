@@ -8,12 +8,14 @@
 // This view controller creates a modal dialog that appears
 // when the user taps the Pattern tab's Save button.
 
-@interface SaveViewController : UIViewController <UITextFieldDelegate, UITableViewDelegate, UITableViewDataSource>
+@interface SaveViewController : UIViewController <UITextFieldDelegate, UITableViewDelegate, UITableViewDataSource,
+                                                  UIDocumentPickerDelegate>
 {
     IBOutlet UITextField *nameText;
     IBOutlet UITableView *typeTable;
     IBOutlet UILabel *topLabel;
     IBOutlet UILabel *botLabel;
+    UIButton *folderButton;     // lets user choose a subfolder of Documents/Saved/
 }
 
 - (IBAction)doCancel:(id)sender;

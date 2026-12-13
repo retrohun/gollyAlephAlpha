@@ -33,7 +33,9 @@ const char* HTML_HEADER = "<html><font size=+2 color='black'><b>";
 const char* HTML_FOOTER = "</b></font></html>";
 const char* HTML_INDENT = "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;";
 
-static std::set<std::string> opendirs;      // set of open directories in Supplied patterns
+static std::set<std::string> opendirs;      // set of open directories in Supplied/Saved/Downloaded patterns
+                                            // (each path starts with "Patterns/" or "Documents/Saved/"
+                                            // or "Documents/Downloads/" so the paths are unique)
 
 // -----------------------------------------------------------------------------
 
@@ -116,7 +118,7 @@ static void AppendHtmlData(std::string& htmldata, const std::string& dir,
             if ([fm fileExistsAtPath:fullpath isDirectory:&isDir] && isDir) {
                 // path is to a directory
                 std::string imgname;
-                if (opendirs.find(pstr) == opendirs.end()) {
+                if (opendirs.find(prefix + pstr) == opendirs.end()) {
                     closedlevel = indents;
                     imgname = "triangle-right.png";
                 } else {
@@ -125,6 +127,7 @@ static void AppendHtmlData(std::string& htmldata, const std::string& dir,
                 }
                 for (int i = 0; i < indents; i++) htmldata += HTML_INDENT;
                 htmldata += "<a href=\"toggledir:";
+                htmldata += prefix;
                 htmldata += pstr;
                 htmldata += "\"><img src='";
                 htmldata += imgname;
@@ -211,7 +214,7 @@ static void LoadHtmlWithLocalImages(WKWebView *webView, const std::string& htmld
     CopyBundleFileIfNeeded(dirUrl, @"triangle-right.png");
     CopyBundleFileIfNeeded(dirUrl, @"triangle-down.png");
 
-    NSString *htmlPath = [[dirUrl path] stringByAppendingPathComponent:@"supplied.html"];
+    NSString *htmlPath = [[dirUrl path] stringByAppendingPathComponent:@"patterns.html"];
     NSString *html = [NSString stringWithCString:htmldata.c_str() encoding:NSUTF8StringEncoding];
     NSError *err = nil;
     if ([html writeToFile:htmlPath atomically:YES encoding:NSUTF8StringEncoding error:&err]) {
@@ -243,8 +246,8 @@ static void LoadHtmlWithLocalImages(WKWebView *webView, const std::string& htmld
 {
     std::string htmldata;
     AppendHtmlData(htmldata, savedir, "Documents/Saved/", "Saved patterns:", true);
-    [htmlView loadHTMLString:[NSString stringWithCString:htmldata.c_str() encoding:NSUTF8StringEncoding]
-                     baseURL:nil];
+    // load html via a file so the triangle-right/down.png icons for subfolders appear
+    LoadHtmlWithLocalImages(htmlView, htmldata);
 }
 
 // -----------------------------------------------------------------------------
@@ -253,8 +256,8 @@ static void LoadHtmlWithLocalImages(WKWebView *webView, const std::string& htmld
 {
     std::string htmldata;
     AppendHtmlData(htmldata, downloaddir, "Documents/Downloads/", "Downloaded patterns:", true);
-    [htmlView loadHTMLString:[NSString stringWithCString:htmldata.c_str() encoding:NSUTF8StringEncoding]
-                     baseURL:nil];
+    // load html via a file so the triangle-right/down.png icons for subfolders appear
+    LoadHtmlWithLocalImages(htmlView, htmldata);
 }
 
 // -----------------------------------------------------------------------------
@@ -464,12 +467,13 @@ static void HandleWebViewNavigationError(NSError *error)
                 // remove directory path from opendirs
                 opendirs.erase(path);
             }
-            if (curroption == 0) {
-                // save current location and update supplied patterns
-                curroffset[0] = htmlView.scrollView.contentOffset;
-                [self showSuppliedPatterns];
-            } else {
-                Warning("Bug: expected supplied patterns!");
+            // save current location and update supplied/saved/downloaded patterns
+            curroffset[curroption] = htmlView.scrollView.contentOffset;
+            switch (curroption) {
+                case 0: [self showSuppliedPatterns]; break;
+                case 2: [self showSavedPatterns]; break;
+                case 3: [self showDownloadedPatterns]; break;
+                default: Warning("Bug: unexpected toggledir link!");
             }
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
