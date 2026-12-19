@@ -352,6 +352,11 @@
 </head>
 <body>
     <script type="text/javascript">
+        // golly_ready is set true by main() after Golly's data and OpenGL are initialized;
+        // until then the page is visible (golly.data might still be downloading) but none
+        // of the exported C routines can be safely called
+        var golly_ready = false;
+
         function check_browser() {
             var N=navigator.appName, ua=navigator.userAgent, tem;
             var M=ua.match(/(opera|chrome|safari|firefox|msie)\/?\s*(\.?\d+(\.\d+)*)/i);
@@ -397,7 +402,7 @@
         };
         
         window.addEventListener('resize', function() {
-            _ResizeCanvas();
+            if (golly_ready) _ResizeCanvas();
             resize_statusbar();
             resize_patterndir();
             resize_dialog('help_text');
@@ -693,8 +698,11 @@
                         addfile("/Patterns/Larger-than-Life/4c-212-roomba-bug.rle");
                         addfile("/Patterns/Larger-than-Life/4c273954-slow-ship.rle");
                         addfile("/Patterns/Larger-than-Life/50c-spaceships.rle");
+                        addfile("/Patterns/Larger-than-Life/6-bees.rle");
                         addfile("/Patterns/Larger-than-Life/996c-2-spaceship.rle");
                         addfile("/Patterns/Larger-than-Life/blinkers.rle");
+                        addfile("/Patterns/Larger-than-Life/bosco-analogue.rle");
+                        addfile("/Patterns/Larger-than-Life/bosco-ship.rle");
                         addfile("/Patterns/Larger-than-Life/bosco.rle");
                         addfile("/Patterns/Larger-than-Life/bug-collection.rle");
                         addfile("/Patterns/Larger-than-Life/bug-gun.rle");
@@ -705,12 +713,14 @@
                         addfile("/Patterns/Larger-than-Life/globe.rle");
                         addfile("/Patterns/Larger-than-Life/gnarl.rle");
                         addfile("/Patterns/Larger-than-Life/gun-collection.rle");
+                        addfile("/Patterns/Larger-than-Life/hesitant-quadratic-replicator.rle");
                         addfile("/Patterns/Larger-than-Life/hexagonal-grid-diagonal-solid-ship.rle");
                         addfile("/Patterns/Larger-than-Life/hexagonal-grid-orthogonal-solid-ship.rle");
                         addfile("/Patterns/Larger-than-Life/jitterbug.rle");
                         addfile("/Patterns/Larger-than-Life/liquid-methuseblob-soup.rle");
                         addfile("/Patterns/Larger-than-Life/majority.rle");
                         addfile("/Patterns/Larger-than-Life/modern-art.rle");
+                        addfile("/Patterns/Larger-than-Life/orthogonal-quadratic-replicating-bug.rle");
                         addfile("/Patterns/Larger-than-Life/quadratic-bugs-spaceships.rle");
                         addfile("/Patterns/Larger-than-Life/quadratic-replicating-bug.rle");
                         addfile("/Patterns/Larger-than-Life/r100-alien-bug.rle");
@@ -722,6 +732,7 @@
                         addfile("/Patterns/Larger-than-Life/soldier-bugs.rle");
                         addfile("/Patterns/Larger-than-Life/triangular-grid-Sierpinski-generator.rle");
                         addfile("/Patterns/Larger-than-Life/triangular-grid-orthogonal-solid-ship.rle");
+                        addfile("/Patterns/Larger-than-Life/triangular-rule-150-replicator.rle");
                         addfile("/Patterns/Larger-than-Life/waffle.rle");
                         dirEnd();
                         dirStart("Life");
@@ -931,9 +942,11 @@
                         addfile("/Patterns/Life-Like/binary-counter-and-iterated-log-gun.rle");
                         addfile("/Patterns/Life-Like/coral.rle");
                         addfile("/Patterns/Life-Like/drylife-p480-rake-gun.rle");
+                        addfile("/Patterns/Life-Like/fredkin.rle");
                         addfile("/Patterns/Life-Like/gems-c5648-spaceship.rle");
                         addfile("/Patterns/Life-Like/highlife-c98o-spaceship-p1728-gun.rle");
                         addfile("/Patterns/Life-Like/ice-nine.rle");
+                        addfile("/Patterns/Life-Like/knightwise-linear-replicator.rle");
                         addfile("/Patterns/Life-Like/lfod-flying-rule110-simulator.rle");
                         addfile("/Patterns/Life-Like/mortality.rle");
                         addfile("/Patterns/Life-Like/p168-knightship.rle");
@@ -980,6 +993,7 @@
                         addfile("/Patterns/Non-Totalistic/Fractal-Generators/infinite-photon-factory.rle");
                         addfile("/Patterns/Non-Totalistic/Fractal-Generators/kite-sierpinski-generator.rle");
                         addfile("/Patterns/Non-Totalistic/Fractal-Generators/log3-5-fractal-generator.rle");
+                        addfile("/Patterns/Non-Totalistic/Fractal-Generators/noninteger-replication-order.rle");
                         addfile("/Patterns/Non-Totalistic/Fractal-Generators/pascal-mod-3-generator.rle");
                         addfile("/Patterns/Non-Totalistic/Fractal-Generators/pascal-mod-5-generator.rle");
                         addfile("/Patterns/Non-Totalistic/Fractal-Generators/pascal-pseudo-mod-4-generator.rle");
@@ -1034,6 +1048,7 @@
                         addfile("/Patterns/Non-Totalistic/Oscillators/loopability-104-rro.rle");
                         addfile("/Patterns/Non-Totalistic/Oscillators/oblique-frontend-rro.rle");
                         addfile("/Patterns/Non-Totalistic/Oscillators/p17490.rle");
+                        addfile("/Patterns/Non-Totalistic/Oscillators/panconfigurational.rle");
                         addfile("/Patterns/Non-Totalistic/Oscillators/power-of-two-extensible-oscillators.rle");
                         addfile("/Patterns/Non-Totalistic/Oscillators/rro-interactions-and-glider-gun.rle");
                         addfile("/Patterns/Non-Totalistic/Oscillators/rro-p420.rle");
@@ -1085,10 +1100,12 @@
                         addfile("/Patterns/Non-Totalistic/Replicators/whitespace-quadratic-replicator.rle");
                         dirEnd();
                         dirStart("Spaceships");
+                        addfile("/Patterns/Non-Totalistic/Spaceships/15c-85265o.rle");
                         addfile("/Patterns/Non-Totalistic/Spaceships/16engine-74,46c378-spaceship.rle");
                         addfile("/Patterns/Non-Totalistic/Spaceships/adjustable-slope-spaceships.rle");
                         addfile("/Patterns/Non-Totalistic/Spaceships/b2ein-spaceships-and-rakes.rle");
                         addfile("/Patterns/Non-Totalistic/Spaceships/c2-p146808-orthogonal-spaceship.rle");
+                        addfile("/Patterns/Non-Totalistic/Spaceships/foamy-cell-slow-ship.rle");
                         addfile("/Patterns/Non-Totalistic/Spaceships/goldilocks.rle");
                         addfile("/Patterns/Non-Totalistic/Spaceships/hive-spaceship-collection.rle");
                         addfile("/Patterns/Non-Totalistic/Spaceships/ironic-spaceship.rle");
@@ -1104,12 +1121,52 @@
                         addfile("/Patterns/Non-Totalistic/Spaceships/thighlife-replicator-based-spaceships.rle");
                         addfile("/Patterns/Non-Totalistic/Spaceships/tlife-8c282-spaceship.rle");
                         addfile("/Patterns/Non-Totalistic/Spaceships/tubular-geminoid.rle");
+                        addfile("/Patterns/Non-Totalistic/Spaceships/two-cell-slow-ship.rle");
                         addfile("/Patterns/Non-Totalistic/Spaceships/whiteboard-17c2415-spaceship.rle");
                         addfile("/Patterns/Non-Totalistic/Spaceships/whitespace-1176c4704o-spaceship-predecessor.rle");
                         dirEnd();
                         dirStart("Unusual-Growth-Rates");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/bidirectional-log-phi-t.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/binary-counting-spaceship.rle");
                         addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/cross-puffer.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/cube-root-width-growth.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/domino-printer-1.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/domino-printer-2.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/domino-printer-3.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/domino-printer-4.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/domino-printer-5.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/empty-space-unary-counting-shuttle.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/fourfold-binary-counter.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/linear-replicator-like-quadratic-sawtooth.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/log-polynomial-width-growth.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/log-sqrt-width-growth-1.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/log-sqrt-width-growth-2.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/log-sqrt-width-growth-3.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/p149262-counting-cross.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/p22-counting-cross.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/p38-counting-cross.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/p52-counting-cross.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/plastic-number-width-growth.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/polynomial-log-counter.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/quadratic-replicator-like-linear-sawtooth.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/quadratic-replicator-like-quadratic-sawtooth.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/ruler-waves.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/slow-counting-cross.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/snowflakes-unary-counting-shuttle.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/t-power-log3-2-bounding-box-growth-1.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/t-power-log3-2-bounding-box-growth-2.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/t-power-log5-2-bounding-box-growth.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/t-power-log6-2-growth.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/takagi-growth.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/third-power-growth.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/two-cell-binary-counter.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/two-cell-quaternary-counter.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/two-cell-ternary-counter.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/unconventional-sqrt-growth.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/unidirectional-log-phi-t.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/unknown-constant-width-growth.rle");
                         addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/whitespace-puffer.rle");
+                        addfile("/Patterns/Non-Totalistic/Unusual-Growth-Rates/widening-glider-hoop.rle");
                         dirEnd();
                         addfile("/Patterns/Non-Totalistic/b2-a4s1-wavestretcher.rle");
                         addfile("/Patterns/Non-Totalistic/bubbles-in-phoenician-agar.rle");
@@ -1147,9 +1204,13 @@
                         addfile("/Patterns/Other-Rules/Langtons-Ant.rle");
                         addfile("/Patterns/Other-Rules/calcyman-primer.rle");
                         addfile("/Patterns/Other-Rules/circle-generator.rle");
+                        addfile("/Patterns/Other-Rules/fredkin-hexagonal.rle");
+                        addfile("/Patterns/Other-Rules/fredkin-neumann.rle");
                         addfile("/Patterns/Other-Rules/golly-ants.rle");
                         addfile("/Patterns/Other-Rules/life-on-the-edge.rle");
                         addfile("/Patterns/Other-Rules/life-on-the-slope.rle");
+                        addfile("/Patterns/Other-Rules/replicator-hexagonal.rle");
+                        addfile("/Patterns/Other-Rules/replicator-neumann.rle");
                         addfile("/Patterns/Other-Rules/smosmosmosmos.rle");
                         addfile("/Patterns/Other-Rules/so-many-ships-2.rle");
                         addfile("/Patterns/Other-Rules/triangular-replicator-turmite.rle");
@@ -1228,6 +1289,7 @@
                         dirStart("Turmites");
                         addfile("/Patterns/Turmites/AlienCounter.rle");
                         addfile("/Patterns/Turmites/ComputerArt.rle");
+                        addfile("/Patterns/Turmites/DragonCurve.rle");
                         addfile("/Patterns/Turmites/Extinction.rle");
                         addfile("/Patterns/Turmites/FibonacciSpiral.rle");
                         addfile("/Patterns/Turmites/Highway2074575.rle");
@@ -1265,6 +1327,7 @@
                     var viscount = 0;
                     
                     function itemClick(item) {
+                        if (!golly_ready) return false;
                         if (item.className == 'item_disabled') return false;
                         if (viscount > 1) {
                             var grandparent = item.parentNode.parentNode.parentNode;
@@ -1286,6 +1349,7 @@
                     };
                     
                     function showMenu(item, show) {
+                        if (!golly_ready) return;
                         ulmenu = item.getElementsByTagName("ul")[0];
                         if (show) {
                             ulmenu.parentNode.style.backgroundColor = '#5970B2';
@@ -1474,7 +1538,7 @@
                 <div class="vspace"></div>
             </div>
             <div class="canvas_border">
-                <canvas class="golly" id="canvas" onmouseover="_OverCanvas(true)" onmouseout="_OverCanvas(false)"
+                <canvas class="golly" id="canvas" onmouseover="if (golly_ready) _OverCanvas(true)" onmouseout="if (golly_ready) _OverCanvas(false)"
                     oncontextmenu="event.preventDefault()">
                 </canvas>
             </div>
@@ -1486,6 +1550,7 @@
             postRun: [],
 
             buttonPress: function(button) {
+                if (!golly_ready) return;
                 _ClearStatus(); // clear any status bar message
                 button.blur();  // prevent button getting focus
                 if (button.id == 'new') _NewUniverse();
@@ -1509,6 +1574,7 @@
             },
 
             checkboxPress: function(box) {
+                if (!golly_ready) return;
                 _ClearStatus(); // clear any status bar message
                 box.blur();     // prevent checkbox getting focus
                 if (box.id == 'toggle_icons') _ToggleIcons();
@@ -1516,6 +1582,7 @@
             },
 
             selectionChanged: function(select) {
+                if (!golly_ready) return;
                 _ClearStatus(); // clear any status bar message
                 select.blur();  // prevent select getting focus
                 if (select.id == 'mode') _ModeChanged(select.selectedIndex);
@@ -1544,8 +1611,34 @@
         resize_dialog('help_text');
         resize_dialog('info_text');
         
-        Module.print('Loading Golly...');
-        
+        // Golly needs WebGL to draw patterns, so check that it's available
+        // BEFORE loading golly.js and golly.data
+        function webgl_available() {
+            try {
+                var testcanvas = document.createElement('canvas');
+                var gl = testcanvas.getContext('webgl') || testcanvas.getContext('experimental-webgl');
+                if (!gl) return false;
+                // free the test context now rather than waiting for garbage collection
+                var ext = gl.getExtension('WEBGL_lose_context');
+                if (ext) ext.loseContext();
+                return true;
+            } catch (e) {
+                return false;
+            }
+        };
+
+        if (webgl_available()) {
+            Module.print('Loading Golly...');
+        } else {
+            var nowebgl = 'Sorry, but Golly can\'t run because WebGL is not available in this browser. ' +
+                          'Make sure WebGL is enabled and hardware/graphics acceleration is turned on ' +
+                          'in your browser\'s settings, then reload this page.';
+            Module.print(nowebgl);
+            alert(nowebgl);
+            // stop loading golly.js and golly.data (the page remains visible but inactive)
+            window.stop();
+        }
+
     </script>
     {{{ SCRIPT }}}
 </body>

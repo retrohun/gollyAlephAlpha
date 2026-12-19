@@ -261,8 +261,9 @@ static void InitEventHandlers()
             if (_UnsavedChanges()) return 'You have unsaved changes.';
         };
         
-        // save current settings when window is unloaded
-        window.addEventListener('unload', function() {
+        // save current settings when window is closed or user navigates away
+        // (browsers are deprecating the unload event so use pagehide instead)
+        window.addEventListener('pagehide', function() {
             _SaveLocalPrefs();
         });
     );
@@ -280,7 +281,11 @@ static int InitGL()
 
     // initial size doesn't matter -- ResizeCanvas will soon change it
     if (glfwOpenWindow(100, 100, 8, 8, 8, 8, 0, 0, GLFW_WINDOW) != GL_TRUE) {
-        Warning("glfwOpenWindow failed!");
+        // most likely cause is that WebGL is disabled or unavailable
+        // (shell.html checks for WebGL but context creation can still fail)
+        Warning("Failed to create a WebGL context!\n"
+                "Make sure WebGL is enabled and hardware/graphics acceleration "
+                "is turned on in your browser's settings, then reload this page.");
         return GL_FALSE;
     }
     glfwSetWindowTitle("Golly");
@@ -1997,6 +2002,10 @@ int EMSCRIPTEN_KEEPALIVE main()
         glfwSetMousePosCallback(OnMouseMove);
         // we do our own mouse wheel handling (see InitEventHandlers)
         // glfwSetMouseWheelCallback(...);
+
+        // it's now safe for the page's event handlers to call our exported C routines
+        EM_ASM( golly_ready = true; );
+
         emscripten_set_main_loop(DoFrame, 0, 1);
     }
 

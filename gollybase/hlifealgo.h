@@ -264,7 +264,7 @@ private:
    leaf *newleaf() ;
    node *newclearednode() ;
    leaf *newclearedleaf() ;
-   void repurpose(void *mem, size_t bytes) ;
+   void repurpose(void *mem, g_uintptr_t bytes) ;
    void pushroot_1() ;
    int node_depth(node *n) ;
    node *zeronode(int depth) ;
